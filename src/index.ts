@@ -25,13 +25,7 @@ import { registerBuildTools } from './tools/builds.js';
 import { registerLogfileTools } from './tools/logfile.js';
 import { registerPobTools } from './tools/pob.js';
 import { registerItemParserTools } from './tools/item.js';
-
-/** Read a named CLI argument value (e.g., `--poe2-path "/path"`). */
-function readCliArg(flag: string): string | undefined {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf(flag);
-  return idx !== -1 && args[idx + 1] ? args[idx + 1] : undefined;
-}
+import { readCliArg } from './cli.js';
 
 async function main(): Promise<void> {
   const poe2Path = readCliArg('--poe2-path');
