@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fetchJson, fetchWithTimeout } from './http.js';
+import { fetchJson, fetchWithTimeout, RateLimiter } from './http.js';
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -142,5 +142,58 @@ describe('fetchWithTimeout', () => {
       headers: { Accept: 'text/html' },
       signal: expect.any(AbortSignal),
     });
+  });
+});
+
+describe('RateLimiter', () => {
+  it('admits sequential calls under the limit without delay', async () => {
+    vi.useFakeTimers();
+    const limiter = new RateLimiter(3, 1_000);
+
+    let resolved = 0;
+    const all = Promise.all(
+      [1, 2, 3].map(() => limiter.wait().then(() => resolved++)),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(resolved).toBe(3);
+    await all;
+  });
+
+  it('does not admit concurrent callers beyond the limit within one window', async () => {
+    vi.useFakeTimers();
+    const limiter = new RateLimiter(2, 1_000);
+
+    const resolved: number[] = [];
+    const all = Promise.all(
+      [1, 2, 3, 4].map((i) => limiter.wait().then(() => resolved.push(i))),
+    );
+
+    // Concurrent burst: only the first two may pass immediately.
+    await vi.advanceTimersByTimeAsync(0);
+    expect(resolved).toEqual([1, 2]);
+
+    // Still blocked until the window expires.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(resolved).toEqual([1, 2]);
+
+    // Window expired (plus the 50ms cushion): remaining callers admitted.
+    await vi.advanceTimersByTimeAsync(50);
+    expect(resolved).toEqual([1, 2, 3, 4]);
+    await all;
+  });
+
+  it('admits callers in FIFO order', async () => {
+    vi.useFakeTimers();
+    const limiter = new RateLimiter(1, 500);
+
+    const order: number[] = [];
+    const all = Promise.all(
+      [1, 2, 3].map((i) => limiter.wait().then(() => order.push(i))),
+    );
+
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(order).toEqual([1, 2, 3]);
+    await all;
   });
 });

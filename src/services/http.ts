@@ -3,18 +3,29 @@ const USER_AGENT = 'poe2-mcp-server/1.0.0 (MCP; Claude Desktop integration)';
 /** Simple rate limiter: max N requests per window (ms). */
 class RateLimiter {
   private timestamps: number[] = [];
+  /** Promise-chain mutex: each wait() runs only after the previous one settles. */
+  private queue: Promise<void> = Promise.resolve();
+
   constructor(
     private maxRequests: number,
     private windowMs: number,
   ) {}
 
-  async wait(): Promise<void> {
+  wait(): Promise<void> {
+    const turn = this.queue.then(() => this.admit());
+    this.queue = turn.catch(() => {});
+    return turn;
+  }
+
+  private async admit(): Promise<void> {
     const now = Date.now();
     this.timestamps = this.timestamps.filter((t) => now - t < this.windowMs);
     if (this.timestamps.length >= this.maxRequests) {
       const oldest = this.timestamps[0]!;
       const delay = this.windowMs - (now - oldest) + 50;
       await new Promise((r) => setTimeout(r, delay));
+      const after = Date.now();
+      this.timestamps = this.timestamps.filter((t) => after - t < this.windowMs);
     }
     this.timestamps.push(Date.now());
   }
