@@ -20,15 +20,50 @@ class RateLimiter {
   }
 }
 
-/** Generic JSON fetch with error handling. */
-async function fetchJson<T>(url: string, limiter?: RateLimiter): Promise<T> {
+/** Default timeout for upstream HTTP requests (ms). */
+const DEFAULT_TIMEOUT_MS = 15_000;
+
+/**
+ * fetch() with an AbortController-based timeout.
+ * Throws a clear error naming the URL and timeout duration when the deadline
+ * is exceeded — these messages surface directly to the MCP client.
+ */
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit = {},
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error(`Request to ${url} timed out after ${timeoutMs / 1000}s`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Generic JSON fetch with error handling and timeout. */
+async function fetchJson<T>(
+  url: string,
+  limiter?: RateLimiter,
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+): Promise<T> {
   if (limiter) await limiter.wait();
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      Accept: 'application/json',
+  const res = await fetchWithTimeout(
+    url,
+    {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/json',
+      },
     },
-  });
+    timeoutMs,
+  );
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`HTTP ${res.status} from ${url}: ${body.slice(0, 200)}`);
@@ -36,4 +71,4 @@ async function fetchJson<T>(url: string, limiter?: RateLimiter): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export { USER_AGENT, RateLimiter, fetchJson };
+export { USER_AGENT, DEFAULT_TIMEOUT_MS, RateLimiter, fetchJson, fetchWithTimeout };

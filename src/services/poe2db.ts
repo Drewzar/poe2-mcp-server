@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { Element } from 'domhandler';
-import { RateLimiter, USER_AGENT } from './http.js';
+import { RateLimiter, USER_AGENT, fetchWithTimeout } from './http.js';
 
 // ─── poe2db.tw ─────────────────────────────────────────────────────────
 
@@ -60,14 +60,17 @@ export async function getPoe2dbPage(term: string, lang: Poe2dbLang = 'us'): Prom
   const normalizedSlug = normalizeTrailingArabicToRoman(slug);
   const headers = { 'User-Agent': USER_AGENT, Accept: 'text/html' };
 
-  const res = await fetch(`https://poe2db.tw/${lang}/${encodeURIComponent(normalizedSlug)}`, {
-    headers,
-  });
+  const res = await fetchWithTimeout(
+    `https://poe2db.tw/${lang}/${encodeURIComponent(normalizedSlug)}`,
+    { headers },
+  );
 
   if (res.ok) return res.text();
 
   if (res.status === 404 && normalizedSlug !== slug) {
-    const retry = await fetch(`https://poe2db.tw/${lang}/${encodeURIComponent(slug)}`, { headers });
+    const retry = await fetchWithTimeout(`https://poe2db.tw/${lang}/${encodeURIComponent(slug)}`, {
+      headers,
+    });
     if (retry.ok) return retry.text();
   }
 
