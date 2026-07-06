@@ -116,7 +116,7 @@ Override the default league used by all price/economy tools via `--league`:
 ]
 ```
 
-When not specified, defaults to the current challenge league (`Dawn of the Hunt`). The AI agent can still pass any league name per-request — this only changes the fallback.
+When not specified, defaults to the current challenge league (`Runes of Aldur`). The AI agent can still pass any league name per-request — this only changes the fallback.
 
 ### Claude Code
 
@@ -383,13 +383,13 @@ If the player uses a non-English game client:
 
 ## Supported Leagues
 
-Default league: **Dawn of the Hunt**. Configurable via `--league` CLI argument or by editing `FALLBACK_LEAGUE` in `src/constants.ts`. The AI agent can override per-request.
+Default league: **Runes of Aldur**. Configurable via `--league` CLI argument or by editing `FALLBACK_LEAGUE` in `src/constants.ts`. The AI agent can override per-request.
 
-| League           | Name (case-sensitive)                     |
-| ---------------- | ----------------------------------------- |
-| Softcore Trade   | `Dawn of the Hunt`                        |
-| Hardcore         | `HC Dawn of the Hunt`                     |
-| Previous leagues | `Fate of the Vaal`, `Rise of the Abyssal` |
+| League           | Name (case-sensitive)                                          |
+| ---------------- | -------------------------------------------------------------- |
+| Softcore Trade   | `Runes of Aldur`                                               |
+| Hardcore         | `HC Runes of Aldur`                                            |
+| Previous leagues | `Dawn of the Hunt`, `Fate of the Vaal`, `Rise of the Abyssal`  |
 | Permanent SC     | `Standard`                                |
 | Permanent HC     | `Hardcore`                                |
 

@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { inflateRawSync, inflateSync } from 'node:zlib';
-import { RateLimiter, USER_AGENT } from './http.js';
+import { RateLimiter, USER_AGENT, fetchWithTimeout } from './http.js';
 
 // ─── Path of Building 2 (PoB2) Types ──────────────────────────────────
 
@@ -300,7 +300,7 @@ export async function fetchPobbinCode(id: string): Promise<string> {
   await pobbinLimiter.wait();
 
   const url = `https://pobb.in/${encodeURIComponent(id)}/raw`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: { 'User-Agent': USER_AGENT },
   });
 
@@ -347,7 +347,7 @@ export async function fetchPoeNinjaCode(id: string): Promise<string> {
   await poeNinjaLimiter.wait();
 
   const url = `https://poe.ninja/poe2/pob/raw/${encodeURIComponent(id)}`;
-  const res = await fetch(url, {
+  const res = await fetchWithTimeout(url, {
     headers: { 'User-Agent': USER_AGENT },
   });
 

@@ -7,20 +7,10 @@
  */
 
 import { z } from 'zod';
+import { readCliArg } from './cli.js';
 
 /** Hardcoded fallback league. Update each league rotation. */
-const FALLBACK_LEAGUE = 'Dawn of the Hunt';
-
-/**
- * Read a named CLI argument value from process.argv.
- * @param flag - CLI flag name (e.g., '--league')
- * @returns The argument value, or undefined if not provided
- */
-function readCliArg(flag: string): string | undefined {
-  const args = process.argv.slice(2);
-  const idx = args.indexOf(flag);
-  return idx !== -1 && args[idx + 1] ? args[idx + 1] : undefined;
-}
+const FALLBACK_LEAGUE = 'Runes of Aldur';
 
 /** Default league for all tools. Overridable via `--league` CLI argument. */
 export const DEFAULT_LEAGUE = readCliArg('--league') ?? FALLBACK_LEAGUE;
@@ -31,7 +21,7 @@ export const LeagueSchema = z
   .default(DEFAULT_LEAGUE)
   .describe(
     `PoE2 league name. Current default: "${DEFAULT_LEAGUE}". ` +
-      `Challenge leagues: "Dawn of the Hunt", "Fate of the Vaal", "Rise of the Abyssal". ` +
+      `Challenge leagues: "Runes of Aldur", "Dawn of the Hunt", "Fate of the Vaal", "Rise of the Abyssal". ` +
       `Permanent leagues: "Standard", "Hardcore". ` +
-      `Hardcore variants: "HC Dawn of the Hunt".`,
+      `Hardcore variants: "HC Runes of Aldur", "HC Dawn of the Hunt".`,
   );
